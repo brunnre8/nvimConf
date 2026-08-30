@@ -14,6 +14,7 @@ return {
 			ST1000 = false, -- package comment nag
 			ST1003 = false, -- all caps names
 			ST1020 = false, -- comment should start with blah
+			ST1022 = false, -- comment should start with blah
 		},
 		linksInHover = false,
 		staticcheck = true,
