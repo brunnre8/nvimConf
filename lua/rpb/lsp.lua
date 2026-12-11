@@ -62,15 +62,6 @@ local function fixup_ts(client, bufnr)
 	client.server_capabilities.documentFormattingProvider = false
 	client.server_capabilities.documentRangeFormattingProvider = false
 	-- client.server_capabilities.documentOnTypeFormattingProvider = false
-
-	local ts_utils = require("nvim-lsp-ts-utils")
-	ts_utils.setup({
-		filter_out_diagnostics_by_code = {
-			80001, -- require js module warning
-		},
-	})
-	-- required to fix code action ranges and filter diagnostics
-	ts_utils.setup_client(client)
 end
 
 M.on_attach = function(client, bufnr)
@@ -171,6 +162,8 @@ vim.lsp.enable({
 	"eslint",
 	"mesonlsp",
 	"ts_ls",
+	"angularls",
+	"rust_analyzer",
 })
 
 vim.filetype.add({

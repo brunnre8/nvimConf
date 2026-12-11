@@ -56,14 +56,6 @@ require("lazy").setup({
 		},
 	},
 
-	{
-		"jose-elias-alvarez/nvim-lsp-ts-utils",
-		dependencies = {
-			"nvim-lua/plenary.nvim",
-			"neovim/nvim-lspconfig",
-		},
-	},
-
 	-- "dcampos/nvim-snippy",
 	"stevearc/conform.nvim",
 
