@@ -14,6 +14,7 @@ vim.diagnostic.config({ virtual_text = { source = true } })
 vim.lsp.on_type_formatting.enable()
 vim.lsp.linked_editing_range.enable()
 vim.lsp.inlay_hint.enable()
+vim.lsp.codelens.enable()
 
 -- lowest precedence config for all servers
 vim.lsp.config('*', {
@@ -109,22 +110,6 @@ M.on_attach = function(client, bufnr)
 		})
 	end
 
-	if client:supports_method('textDocument/codeLens')
-		and client.name ~= "jdtls" -- only has "references" count, which is useless
-	then
-		local function refresh_codelens()
-			vim.lsp.codelens.refresh({
-				bufnr = bufnr,
-			})
-		end
-		vim.api.nvim_create_autocmd({ 'BufEnter', "CursorHold", "InsertLeave" }, {
-			buffer = bufnr,
-			group = lsp_au,
-			callback = refresh_codelens,
-		})
-		refresh_codelens() -- immediately refresh once
-	end
-
 	mapkeys(client, bufnr)
 
 	-- TODO: enable nvim native completion
@@ -181,20 +166,32 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 vim.api.nvim_create_autocmd("BufWritePre", {
 	group = lsp_au,
 	pattern = { "*.go" },
-	callback = function()
-		local params = vim.lsp.util.make_range_params(nil, vim.lsp.util._get_offset_encoding(0))
+	callback = function(ev)
+		local gopls = vim.lsp.get_clients({
+			bufnr = ev.buf,
+			name = 'gopls',
+		})[1]
+		if gopls == nil then
+			return
+		end
+		local encoding = gopls.offset_encoding
+		local params = vim.lsp.util.make_range_params(0, encoding)
 		params.context = { only = { "source.organizeImports" } }
-
-		local result = vim.lsp.buf_request_sync(0, "textDocument/codeAction", params, 3000)
-		for _, res in pairs(result or {}) do
+		-- buf_request_sync defaults to a 1000ms timeout. Depending on your
+		-- machine and codebase, you may want longer. Add an additional
+		-- argument after params if you find that you have to write the file
+		-- twice for changes to be saved.
+		-- E.g., vim.lsp.buf_request_sync(0, "textDocument/codeAction", params, 3000)
+		local result = vim.lsp.buf_request_sync(ev.buf, "textDocument/codeAction", params)
+		for cid, res in pairs(result or {}) do
 			for _, r in pairs(res.result or {}) do
 				if r.edit then
-					vim.lsp.util.apply_workspace_edit(r.edit, vim.lsp.util._get_offset_encoding(0))
-				else
-					vim.lsp.buf.execute_command(r.command)
+					local enc = (vim.lsp.get_client_by_id(cid) or {}).offset_encoding or "utf-16"
+					vim.lsp.util.apply_workspace_edit(r.edit, enc)
 				end
 			end
 		end
+		vim.lsp.buf.format({ async = false })
 	end,
 })
 
